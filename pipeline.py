@@ -498,12 +498,20 @@ def make_report(config, prices, social, news, audit, output):
         chunks.append("</tbody></table></div>")
     chunks.append("<h2>Social source coverage</h2><p><small>First and last accepted post dates show the observed range, not a claim that every post in the requested window was collected. A cap warning means the Actor returned its configured maximum, so older posts may be missing.</small></p>")
     chunks.append("<div class='table-wrap'><table><thead><tr><th>Asset</th><th>Source</th><th>Accepted</th><th>First post</th><th>Last post</th><th>Cap</th></tr></thead><tbody>")
+    shown_sources = set()
     for row in audit:
         ticker, source = row["ticker"], row["source"]
+        source_key = (row["exchange"], ticker, source)
+        if source_key in shown_sources:
+            continue
+        shown_sources.add(source_key)
         dates = sorted(p["timestamp"][:10] for p in social if p["ticker"] == ticker and p["source"] == source)
         actor = config["exchanges"][row["exchange"]]["sources"][source]
-        cap = actor["input"].get("maxResults")
-        capped = isinstance(cap, int) and cap > 0 and row["raw"] >= cap
+        cap = next((actor["input"][name] for name in ("maxResults", "maxItems", "maxPostsPerChannel")
+                    if name in actor["input"]), None)
+        capped = (isinstance(cap, int) and cap > 0 and
+                  any(a["raw"] >= cap for a in audit if
+                      (a["exchange"], a["ticker"], a["source"]) == source_key))
         chunks.append("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in
                       (ticker, source, len(dates), dates[0] if dates else "—",
                        dates[-1] if dates else "—", "Reached" if capped else "—")) + "</tr>")

@@ -72,6 +72,10 @@ def number(value):
         return 0.0
 
 
+def optional_number(value):
+    return None if value in (None, "") else number(value)
+
+
 def sentiment(text):
     words = re.findall(r"[\w가-힣]+", text.lower())
     pos = sum(w in POS for w in words)
@@ -97,7 +101,8 @@ def normalize_social(item, exchange, source, ticker):
             "likes": number(first(item, ("likes", "likeCount", "like_count"), engagement.get("likes"))),
             "reposts": number(first(item, ("reposts", "shares", "retweets"), engagement.get("shares"))),
             "views": number(first(item, ("views", "viewCount"), engagement.get("views"))),
-            "followers": number(first(item, ("followers", "followerCount", "subscribers", "channelSubscribers"), author.get("followers"))),
+            "followers": optional_number(first(item, ("followers", "followerCount"), author.get("followers"))),
+            "channel_subscribers": optional_number(first(item, ("subscribers", "channelSubscribers"))),
             "sentiment": sentiment(body)}
 
 

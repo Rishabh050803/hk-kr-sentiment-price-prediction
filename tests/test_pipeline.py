@@ -67,6 +67,12 @@ class PipelineTests(unittest.TestCase):
         self.assertGreater(post["sentiment"], 0)
         self.assertIsNone(normalize_social({"text": "buy"}, "HK", "LIHKG", "0700.HK"))
 
+    def test_channel_subscribers_are_not_author_followers(self):
+        post = normalize_social({"date": "2026-12-20T10:00:00Z", "text": "buy",
+                                 "subscribers": 12345}, "HK", "Telegram", "0700.HK")
+        self.assertIsNone(post["followers"])
+        self.assertEqual(post["channel_subscribers"], 12345)
+
     def test_documented_apify_actor_outputs(self):
         naver = {"type": "post", "stockCode": "005930", "writtenAt": "2026-11-08T15:29:55+09:00",
                  "text": "상승 호재", "likes": 1, "views": 30}

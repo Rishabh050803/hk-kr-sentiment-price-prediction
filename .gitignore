@@ -1,0 +1,8 @@
+.env
+config.json
+.venv/
+*.pyc
+__pycache__/
+data/
+report.html
+snapshot.json

@@ -1,0 +1,213 @@
+{
+  "lookback_days": 10,
+  "news_results_per_asset": 8,
+  "exchanges": {
+    "HK": {
+      "currency": "HKD",
+      "timezone": "Asia/Hong_Kong",
+      "close_time": "16:00",
+      "sources": {
+        "LIHKG": {
+          "actor_id": "claude_code_reviewer/lihkg-scraper-en",
+          "input": {
+            "mode": "search",
+            "keywords": [
+              "{ticker_code}",
+              "{local_name}"
+            ],
+            "order": "desc_create_time",
+            "dateFrom": "{since_us}",
+            "maxItems": 40
+          },
+          "match_text": true
+        },
+        "Telegram": {
+          "actor_id": "rsiddiq95/telegram-channel-scraper",
+          "input": {
+            "channels": [
+              "StockIntelligence"
+            ],
+            "maxPostsPerChannel": 500,
+            "dateFrom": "{since}"
+          },
+          "match_text": true
+        }
+      },
+      "assets": [
+        {
+          "ticker": "0700.HK",
+          "name": "Tencent Holdings",
+          "aliases": [
+            "Tencent",
+            "0700",
+            "$0700"
+          ],
+          "local_name": "騰訊",
+          "match_terms": [
+            "騰訊",
+            "00700.HK",
+            "Tencent"
+          ]
+        },
+        {
+          "ticker": "9988.HK",
+          "name": "Alibaba Group",
+          "aliases": [
+            "Alibaba",
+            "9988",
+            "$9988"
+          ],
+          "local_name": "阿里",
+          "match_terms": [
+            "阿里巴巴",
+            "09988.HK",
+            "Alibaba",
+            "亞里巴巴",
+            "阿里"
+          ]
+        },
+        {
+          "ticker": "3690.HK",
+          "name": "Meituan",
+          "aliases": [
+            "Meituan",
+            "3690",
+            "$3690"
+          ],
+          "local_name": "美團",
+          "match_terms": [
+            "美團",
+            "03690.HK",
+            "Meituan"
+          ]
+        },
+        {
+          "ticker": "1810.HK",
+          "name": "Xiaomi",
+          "aliases": [
+            "Xiaomi",
+            "1810",
+            "$1810"
+          ],
+          "local_name": "小米",
+          "match_terms": [
+            "小米",
+            "01810.HK",
+            "Xiaomi"
+          ]
+        },
+        {
+          "ticker": "0005.HK",
+          "name": "HSBC Holdings",
+          "aliases": [
+            "HSBC",
+            "0005",
+            "$0005"
+          ],
+          "local_name": "匯豐",
+          "match_terms": [
+            "匯豐",
+            "00005.HK",
+            "HSBC"
+          ]
+        }
+      ]
+    },
+    "KR": {
+      "currency": "KRW",
+      "timezone": "Asia/Seoul",
+      "close_time": "15:30",
+      "sources": {
+        "Naver Finance": {
+          "actor_id": "hgservices/naver-stock-discussion-scraper",
+          "input": {
+            "stocks": [
+              "{ticker_code}"
+            ],
+            "dateFrom": "{since}",
+            "maxResults": 100
+          }
+        },
+        "Telegram": {
+          "actor_id": "rsiddiq95/telegram-channel-scraper",
+          "input": {
+            "channels": [
+              "moneythemestock"
+            ],
+            "maxPostsPerChannel": 500,
+            "dateFrom": "{since}"
+          },
+          "match_text": true
+        }
+      },
+      "assets": [
+        {
+          "ticker": "005930.KS",
+          "name": "Samsung Electronics",
+          "aliases": [
+            "Samsung Electronics",
+            "삼성전자",
+            "005930"
+          ],
+          "match_terms": [
+            "삼성전자",
+            "005930"
+          ]
+        },
+        {
+          "ticker": "000660.KS",
+          "name": "SK Hynix",
+          "aliases": [
+            "SK Hynix",
+            "SK하이닉스",
+            "000660"
+          ],
+          "match_terms": [
+            "SK하이닉스",
+            "000660"
+          ]
+        },
+        {
+          "ticker": "035420.KS",
+          "name": "Naver",
+          "aliases": [
+            "NAVER",
+            "네이버",
+            "035420"
+          ],
+          "match_terms": [
+            "네이버",
+            "035420"
+          ]
+        },
+        {
+          "ticker": "035720.KS",
+          "name": "Kakao",
+          "aliases": [
+            "Kakao",
+            "카카오",
+            "035720"
+          ],
+          "match_terms": [
+            "카카오",
+            "035720"
+          ]
+        },
+        {
+          "ticker": "005380.KS",
+          "name": "Hyundai Motor",
+          "aliases": [
+            "Hyundai Motor",
+            "현대차",
+            "005380"
+          ],
+          "match_terms": [
+            "현대차",
+            "현대자동차",
+            "005380"
+          ]
+        }
+      ]
+    }
+  }
+}

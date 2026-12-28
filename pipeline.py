@@ -426,6 +426,7 @@ def make_report(config, prices, social, news, audit, output):
             lows = [float(r["low"]) for r in (x["bar"] for x in rows[-20:]) if r["low"] is not None]
             result.update({"ticker": ticker, "name": asset["name"], "exchange": exchange,
                            "mentions": count, "sentiment": score,
+                           "scored_posts": sum(p["sentiment"] != 0 for p in recent),
                            "recent_news": recent_news,
                            "sentiment_direction": "Bullish" if score > .1 else "Bearish" if score < -.1 else "Neutral",
                            "source_counts": by_source, "source_coverage": coverage,
@@ -450,13 +451,14 @@ def make_report(config, prices, social, news, audit, output):
         sections.append((exchange, items))
     generated = datetime.now(timezone.utc).isoformat()
     total_mentions = sum(x["mentions"] for x in snapshot)
+    total_scored = sum(x["scored_posts"] for x in snapshot)
     total_news = sum(x["recent_news"] for x in snapshot)
     validated_count = sum(x["status"] == "validated" for x in snapshot)
     style = "body{font:15px system-ui;margin:32px;max-width:1250px;color:#17202a;background:#fff}h1{font-size:26px}h2{margin-top:36px;border-bottom:2px solid #17202a;padding-bottom:8px}h3{font-size:16px;margin:28px 0 8px}.note{background:#eef2f5;padding:14px;line-height:1.5}table{border-collapse:collapse;width:100%;margin:12px 0 28px;font-size:14px}th,td{padding:9px;border-bottom:1px solid #d7dce0;text-align:right;white-space:normal}th:first-child,td:first-child{text-align:left}th{background:#f5f7f8}small{color:#53616a}figcaption{margin-bottom:12px}@media(max-width:700px){body{margin:16px}.table-wrap{overflow-x:auto}table{min-width:760px}}"
     chunks = [f"<!doctype html><html><head><meta charset='utf-8'><title>Sentiment price research</title><style>{style}</style></head><body>",
               "<h1>HK and KR sentiment price research</h1>",
               f"<small>Generated {html.escape(generated)} UTC · All prices are last completed daily bars, not live quotes.</small>",
-              f"<p><strong>{len(snapshot)} assets</strong> · {total_mentions} asset-tagged social mentions · {total_news} recent news results · {validated_count} validated sentiment-model forecasts</p>",
+              f"<p><strong>{len(snapshot)} assets</strong> · {total_mentions} asset-tagged social mentions · {total_scored} posts with nonzero word-list sentiment · {total_news} recent news results · {validated_count} validated sentiment-model forecasts</p>",
               "<p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline, not a sentiment-model forecast. Its 20-session MAE uses the latest 20 realized daily transitions. Sentiment-model next-session forecasts appear only with two social sources and at least 38 labeled bars. Walk-forward validation uses an expanding window and compares price MAE with the baseline. Support and resistance are 20-session low and high. Position: none.</p>"]
     for exchange, items in sections:
         chunks.append(f"<h2>{html.escape(exchange)} · ranked by social mentions, then sentiment</h2>")
@@ -473,13 +475,13 @@ def make_report(config, prices, social, news, audit, output):
             chunks.append("".join(svg))
         esc = html.escape
         fmt = lambda v: f"{v:,.2f}" if isinstance(v, (int, float)) else "—"
-        chunks.append("<h3>Attention and tone</h3><div class='table-wrap'><table><thead><tr><th>Asset</th><th>Last close</th><th>Mentions</th><th>Score</th><th>Sentiment tone</th><th>Source counts</th><th>News</th></tr></thead><tbody>")
+        chunks.append("<h3>Attention and tone</h3><div class='table-wrap'><table><thead><tr><th>Asset</th><th>Last close</th><th>Mentions</th><th>Scored posts</th><th>Score</th><th>Sentiment tone</th><th>Source counts</th><th>News</th></tr></thead><tbody>")
         for x in items:
             sources = ", ".join(f"{s}: {n}" for s, n in x["source_counts"].items())
             chunks.append("<tr>" + "".join(f"<td>{v}</td>" for v in [
                 esc(x["name"]) + f" <small>{esc(x['ticker'])}</small>",
                 fmt(x["current_price"]) + f" {esc(x['currency'])} <small>{esc(x['price_as_of'])}</small>",
-                str(x["mentions"]), f"{x['sentiment']:+.2f}", esc(x["sentiment_direction"]), esc(sources),
+                str(x["mentions"]), str(x["scored_posts"]), f"{x['sentiment']:+.2f}", esc(x["sentiment_direction"]), esc(sources),
                 str(x["recent_news"])]) + "</tr>")
         chunks.append("</tbody></table></div>")
         chunks.append("<h3>Price levels and next session</h3><div class='table-wrap'><table><thead><tr><th>Asset</th><th>Support</th><th>Resistance</th><th>Reference next close</th><th>Baseline MAE, 20 sessions</th><th>Model next close</th><th>Direction</th><th>Position</th><th>Model validation</th></tr></thead><tbody>")

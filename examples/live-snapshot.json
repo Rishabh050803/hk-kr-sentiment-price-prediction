@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-28T13:59:35.701325+00:00",
+  "generated_utc": "2026-12-28T14:03:06.978583+00:00",
   "assets": [
     {
       "status": "insufficient_sentiment_history",
@@ -10,6 +10,7 @@
       "exchange": "HK",
       "mentions": 13,
       "sentiment": -0.07692307692307693,
+      "scored_posts": 1,
       "recent_news": 8,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -36,6 +37,7 @@
       "exchange": "HK",
       "mentions": 13,
       "sentiment": -0.07692307692307693,
+      "scored_posts": 1,
       "recent_news": 6,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -62,6 +64,7 @@
       "exchange": "HK",
       "mentions": 8,
       "sentiment": -0.125,
+      "scored_posts": 1,
       "recent_news": 8,
       "sentiment_direction": "Bearish",
       "source_counts": {
@@ -88,6 +91,7 @@
       "exchange": "HK",
       "mentions": 14,
       "sentiment": -0.07142857142857142,
+      "scored_posts": 1,
       "recent_news": 8,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -114,6 +118,7 @@
       "exchange": "HK",
       "mentions": 7,
       "sentiment": -0.14285714285714285,
+      "scored_posts": 1,
       "recent_news": 8,
       "sentiment_direction": "Bearish",
       "source_counts": {
@@ -140,6 +145,7 @@
       "exchange": "KR",
       "mentions": 128,
       "sentiment": 0.020833333333333332,
+      "scored_posts": 18,
       "recent_news": 8,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -166,6 +172,7 @@
       "exchange": "KR",
       "mentions": 125,
       "sentiment": -0.0128,
+      "scored_posts": 18,
       "recent_news": 8,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -192,6 +199,7 @@
       "exchange": "KR",
       "mentions": 103,
       "sentiment": -0.0598705501618123,
+      "scored_posts": 12,
       "recent_news": 6,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -218,6 +226,7 @@
       "exchange": "KR",
       "mentions": 102,
       "sentiment": 0.06862745098039216,
+      "scored_posts": 17,
       "recent_news": 7,
       "sentiment_direction": "Neutral",
       "source_counts": {
@@ -244,6 +253,7 @@
       "exchange": "KR",
       "mentions": 111,
       "sentiment": -0.015315315315315315,
+      "scored_posts": 20,
       "recent_news": 8,
       "sentiment_direction": "Neutral",
       "source_counts": {

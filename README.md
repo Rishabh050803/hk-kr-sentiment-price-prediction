@@ -47,6 +47,6 @@ Current price in the report means the latest completed daily close, not a live q
 
 ## Reproduction and submission
 
-Run `python -m unittest discover -s tests -v` before sharing. Then provide a GitHub/GitLab repository link and the **Actor and task IDs** used. A reviewer can reproduce the pipeline with their own `APIFY_TOKEN` and `EXA_API_KEY`. Do not email API tokens: they grant account access and should be shared only through a secure secret channel if truly required. The live sample is included, but this workspace has no configured Git remote yet.
+Run `python -m unittest discover -s tests -v` before sharing. Repository: [hk-kr-sentiment-price-prediction](https://github.com/Rishabh050803/hk-kr-sentiment-price-prediction). Provide the **Actor and task IDs** used. A reviewer can reproduce the pipeline with their own `APIFY_TOKEN` and `EXA_API_KEY`. Do not email API tokens: they grant account access and should be shared only through a secure secret channel if truly required. The live sample is included.
 
 API references: [Apify Actor run endpoint](https://docs.apify.com/api/v2/actors-run-post), [LIHKG Actor](https://apify.com/claude_code_reviewer/lihkg-scraper-en), [Naver discussion Actor](https://apify.com/hgservices/naver-stock-discussion-scraper), [Telegram Actor](https://apify.com/rsiddiq95/telegram-channel-scraper), [Exa Search quickstart](https://exa.ai/docs/search/quickstart).

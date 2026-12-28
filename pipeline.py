@@ -489,6 +489,18 @@ def make_report(config, prices, social, news, audit, output):
                 fmt(x.get("forecast")), esc(x["forecast_direction"]),
                 esc(x["position"]), validation]) + "</tr>")
         chunks.append("</tbody></table></div>")
+    chunks.append("<h2>Social source coverage</h2><p><small>First and last accepted post dates show the observed range, not a claim that every post in the requested window was collected. A cap warning means the Actor returned its configured maximum, so older posts may be missing.</small></p>")
+    chunks.append("<div class='table-wrap'><table><thead><tr><th>Asset</th><th>Source</th><th>Accepted</th><th>First post</th><th>Last post</th><th>Cap</th></tr></thead><tbody>")
+    for row in audit:
+        ticker, source = row["ticker"], row["source"]
+        dates = sorted(p["timestamp"][:10] for p in social if p["ticker"] == ticker and p["source"] == source)
+        actor = config["exchanges"][row["exchange"]]["sources"][source]
+        cap = actor["input"].get("maxResults")
+        capped = isinstance(cap, int) and cap > 0 and row["raw"] >= cap
+        chunks.append("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in
+                      (ticker, source, len(dates), dates[0] if dates else "—",
+                       dates[-1] if dates else "—", "Reached" if capped else "—")) + "</tr>")
+    chunks.append("</tbody></table></div>")
     actor_runs = len({row.get("run_id") for row in audit if row.get("run_id")})
     chunks.append(f"<p><small>Source: configured Apify Actors, Exa search, Yahoo Finance chart daily bars. Apify runs used: {actor_runs}. Missing or stale provider data is never fabricated.</small></p></body></html>")
     output.parent.mkdir(parents=True, exist_ok=True)

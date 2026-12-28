@@ -7,7 +7,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pipeline import (actor_dataset, evaluate, features, load_local_keys, matches_asset, normalize_social, sentiment,
+from pipeline import (actor_dataset, evaluate, features, load_local_keys, main, matches_asset, normalize_social, sentiment,
                       setup_status, update_forecast_log, validate_config)
 
 
@@ -140,6 +140,22 @@ class PipelineTests(unittest.TestCase):
             row = json.loads(path.read_text())[0]
             self.assertEqual(row["prediction_kind"], "unchanged_close_baseline")
             self.assertEqual(row["predicted_next_close"], 82)
+
+    def test_score_refreshes_prices_without_social_or_news_calls(self):
+        config = Path(__file__).resolve().parents[1] / "config.example.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            (data / "forecast_log.json").write_text(json.dumps([{
+                "ticker": "0700.HK", "exchange": "HK", "base_date": "2026-12-28",
+                "predicted_next_close": 105, "base_close": 100}]))
+            newer = [{"ticker": "0700.HK", "date": "2026-12-29", "close": 104}]
+            with patch("pipeline.fetch_prices", return_value=newer), \
+                 patch("pipeline.fetch_social", side_effect=AssertionError("social fetched")), \
+                 patch("pipeline.fetch_news", side_effect=AssertionError("news fetched")):
+                main(["score", "--config", str(config), "--data", str(data)])
+            row = json.loads((data / "forecast_log.json").read_text())[0]
+            self.assertEqual(row["actual_date"], "2026-12-29")
+            self.assertEqual(row["absolute_error"], 1)
 
 
 if __name__ == "__main__":

@@ -544,7 +544,7 @@ def update_forecast_log(snapshot, prices, path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["check", "fetch", "report", "run"])
+    parser.add_argument("command", choices=["check", "fetch", "report", "run", "score"])
     parser.add_argument("--config", type=Path, default=ROOT / "config.json")
     parser.add_argument("--data", type=Path, default=ROOT / "data")
     parser.add_argument("--output", type=Path, default=ROOT / "report.html")
@@ -554,6 +554,16 @@ def main(argv=None):
     validate_config(config, require_live=args.command in ("fetch", "run"))
     if args.command == "check":
         print(json.dumps(setup_status(config), indent=2))
+        return
+    if args.command == "score":
+        log_path = args.data / "forecast_log.json"
+        if not log_path.exists():
+            raise FileNotFoundError(f"No issued forecasts in {log_path}")
+        prices = merge_rows(args.data / "prices.json", fetch_prices(config), ("ticker", "date"))
+        update_forecast_log({"assets": []}, prices, log_path)
+        records = json.loads(log_path.read_text())
+        scored = sum("actual_next_close" in r for r in records)
+        print(f"Scored {scored}/{len(records)} issued forecasts; {len(records) - scored} await a later price bar")
         return
     if args.command in ("fetch", "run"):
         now = datetime.now(timezone.utc)

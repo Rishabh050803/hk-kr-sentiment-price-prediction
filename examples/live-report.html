@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset='utf-8'><title>Sentiment price research</title><style>body{font:15px system-ui;margin:32px;max-width:1250px;color:#17202a;background:#fff}h1{font-size:26px}h2{margin-top:36px;border-bottom:2px solid #17202a;padding-bottom:8px}h3{font-size:16px;margin:28px 0 8px}.note{background:#eef2f5;padding:14px;line-height:1.5}table{border-collapse:collapse;width:100%;margin:12px 0 28px;font-size:14px}th,td{padding:9px;border-bottom:1px solid #d7dce0;text-align:right;white-space:normal}th:first-child,td:first-child{text-align:left}th{background:#f5f7f8}small{color:#53616a}figcaption{margin-bottom:12px}@media(max-width:700px){body{margin:16px}.table-wrap{overflow-x:auto}table{min-width:760px}}</style></head><body>
 <h1>HK and KR sentiment price research</h1>
-<small>Generated 2026-12-29T08:07:42.874105+00:00 UTC · All prices are last completed daily bars, not live quotes.</small>
+<small>Generated 2026-12-29T08:11:28.896129+00:00 UTC · All prices are last completed daily bars, not live quotes.</small>
 <p><strong>10 assets</strong> · 634 asset-tagged social mentions · 88 posts with nonzero word-list sentiment · 148 recent news results · 9 current model forecasts with backtests · 0 beat their respective baselines</p>
 <p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline. Its 20-session MAE uses the latest 20 realized daily transitions. A ticker model needs 38 labeled bars; an exchange panel needs at least 50 training observations across 20 dates and 20 tests across 8 later dates. All folds train only on outcomes known at the test cutoff; inspect <a href='backtest-evidence.json'>each test fold</a>. Backtests include only days with observed social posts, so results may not generalize to quiet days. Panel validation compares return MAE with the unchanged-close baseline and may transfer across tickers; the table shows each ticker's own test count. Backtested means tested out of sample, not necessarily better than baseline. Support and resistance are 20-session low and high. Position: none.</p>
 <h2>HK · ranked by social mentions, then sentiment</h2>
@@ -57,6 +57,13 @@
 <tr><td>035420.KS</td><td>Telegram</td><td>16</td><td>2026-10-07</td><td>2026-12-27</td><td>Reached</td></tr>
 <tr><td>035720.KS</td><td>Telegram</td><td>14</td><td>2026-10-20</td><td>2026-12-27</td><td>Reached</td></tr>
 <tr><td>005380.KS</td><td>Telegram</td><td>81</td><td>2026-09-30</td><td>2026-12-28</td><td>Reached</td></tr>
+</tbody></table></div>
+<h3>Observed engagement fields</h3><p><small>Counts cover the collected local sample. Positive counts show nonzero values; a zero may also mean the Actor omitted the field. Author followers remain null when unavailable. Telegram channel subscribers are separate from author followers.</small></p>
+<div class='table-wrap'><table><thead><tr><th>Exchange / source</th><th>Posts</th><th>Positive likes</th><th>Positive reposts</th><th>Positive views</th><th>Author followers available</th><th>Channel subscribers available</th></tr></thead><tbody>
+<tr><td>HK / LIHKG</td><td>10</td><td>9</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>HK / Telegram</td><td>757</td><td>0</td><td>0</td><td>757</td><td>0</td><td>757</td></tr>
+<tr><td>KR / Naver Finance</td><td>500</td><td>437</td><td>0</td><td>500</td><td>0</td><td>0</td></tr>
+<tr><td>KR / Telegram</td><td>518</td><td>0</td><td>0</td><td>518</td><td>0</td><td>518</td></tr>
 </tbody></table></div>
 <h2>Issued forecast check</h2><p><small>20 scored · 20 awaiting a later completed price bar. Each forecast was frozen before scoring; revisions are kept as separate records. Issue timing distinguishes forecasts made before the target day from those made during it. Percentage error is absolute error divided by its base close.</small></p>
 <div class='table-wrap'><table><thead><tr><th>Asset</th><th>Base date</th><th>Issued UTC</th><th>Issue timing</th><th>Kind</th><th>Predicted close</th><th>Actual close</th><th>Actual date</th><th>Error</th><th>Error %</th><th>Baseline error %</th></tr></thead><tbody>

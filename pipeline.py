@@ -649,6 +649,19 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
                       (ticker, source, len(dates), dates[0] if dates else "—",
                        dates[-1] if dates else "—", "Reached" if capped else "—")) + "</tr>")
     chunks.append("</tbody></table></div>")
+    chunks.append("<h3>Observed engagement fields</h3><p><small>Counts cover the collected local sample. Positive counts show nonzero values; a zero may also mean the Actor omitted the field. Author followers remain null when unavailable. Telegram channel subscribers are separate from author followers.</small></p>")
+    chunks.append("<div class='table-wrap'><table><thead><tr><th>Exchange / source</th><th>Posts</th><th>Positive likes</th><th>Positive reposts</th><th>Positive views</th><th>Author followers available</th><th>Channel subscribers available</th></tr></thead><tbody>")
+    for exchange, ec in config["exchanges"].items():
+        for source in ec["sources"]:
+            posts = [p for p in social if p["exchange"] == exchange and p["source"] == source]
+            values = (f"{exchange} / {source}", len(posts),
+                      sum(p.get("likes", 0) > 0 for p in posts),
+                      sum(p.get("reposts", 0) > 0 for p in posts),
+                      sum(p.get("views", 0) > 0 for p in posts),
+                      sum(p.get("followers") is not None for p in posts),
+                      sum(p.get("channel_subscribers") is not None for p in posts))
+            chunks.append("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in values) + "</tr>")
+    chunks.append("</tbody></table></div>")
     records = json.loads(forecast_log.read_text()) if forecast_log and forecast_log.exists() else []
     scored = [r for r in records if "actual_next_close" in r]
     pending = len(records) - len(scored)

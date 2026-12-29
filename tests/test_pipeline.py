@@ -9,7 +9,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, load_local_keys, main, matches_asset, normalize_social, request_json, sentiment,
+from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, issue_timing, load_local_keys, main, matches_asset, normalize_social, request_json, sentiment,
                       setup_status, update_forecast_log, validate_config)
 
 
@@ -125,6 +125,16 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(bar_ready_for_forecast("2026-12-28", ec, after))
         self.assertTrue(bar_ready_for_forecast("2026-12-29", ec, after))
 
+    def test_issued_forecasts_disclose_target_day_timing(self):
+        config = json.loads((Path(__file__).resolve().parents[1] / "config.example.json").read_text())
+        record = {"exchange": "HK", "actual_date": "2026-12-29",
+                  "issued_utc": "2026-12-28T13:46:45+00:00"}
+        self.assertEqual(issue_timing(record, config), "Before target day")
+        record["issued_utc"] = "2026-12-29T07:15:40+00:00"
+        self.assertEqual(issue_timing(record, config), "Target day, before close")
+        record["issued_utc"] = "2026-12-29T08:15:40+00:00"
+        self.assertEqual(issue_timing(record, config), "After target close")
+
     def test_no_validation_with_price_only_history(self):
         rows = [{"x": [0.0, 0.0], "bar": {"close": 100 + i, "date": "2026-01-01"},
                  "mentions": int(i >= 35)} for i in range(45)]
@@ -139,6 +149,11 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result["status"], "validated")
         self.assertEqual(result["test_count"], 15)
         self.assertTrue(result["forecast"] > 0)
+        folds = result["backtest_rows"]
+        self.assertEqual(len(folds), result["test_count"])
+        self.assertTrue(all(f["latest_training_target_date"] <= f["base_date"] for f in folds))
+        self.assertAlmostEqual(result["mae"], sum(abs(f["predicted_close"] - f["actual_close"])
+                                                   for f in folds) / len(folds))
 
     def test_panel_backtest_uses_later_dates_and_reports_ticker_tests(self):
         rows = {}
@@ -152,6 +167,11 @@ class PipelineTests(unittest.TestCase):
         self.assertGreaterEqual(result["test_dates"], 8)
         self.assertEqual(result["test_count"], sum(result["ticker_tests"].values()))
         self.assertEqual(set(result["forecasts"]), set(rows))
+        folds = result["backtest_rows"]
+        self.assertEqual(len(folds), result["test_count"])
+        self.assertTrue(all(f["latest_training_target_date"] <= f["base_date"] for f in folds))
+        self.assertAlmostEqual(result["mae"], sum(abs(f["predicted_return"] - f["actual_return"])
+                                                   for f in folds) / len(folds))
 
     def test_panel_first_fold_does_not_train_on_future_spike(self):
         rows = {ticker: [{"x": [1.0, 0.0], "bar": {"close": 100 if i < 3 else 1000,

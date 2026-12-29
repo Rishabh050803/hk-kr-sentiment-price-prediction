@@ -396,19 +396,27 @@ def evaluate(rows, min_train=30, min_tests=8):
                 "required": min_train + min_tests}
     labeled = [(model_x(rows[i]["x"]), rows[i + 1]["bar"]["close"] / rows[i]["bar"]["close"] - 1)
                for i in active]
-    errors, baseline = [], []
+    errors, baseline, backtest_rows = [], [], []
     for k in range(min_train, len(labeled)):
         i = active[k]
         model = fit(labeled[:k])
         base_price = rows[i]["bar"]["close"]
         target = rows[i + 1]["bar"]["close"]
-        errors.append(abs(base_price * (1 + predict(model, model_x(rows[i]["x"]))) - target))
+        predicted = base_price * (1 + predict(model, model_x(rows[i]["x"])))
+        errors.append(abs(predicted - target))
         baseline.append(abs(base_price - target))
+        backtest_rows.append({"base_date": rows[i]["bar"]["date"],
+                              "target_date": rows[i + 1]["bar"]["date"],
+                              "train_count": k,
+                              "latest_training_target_date": rows[active[k - 1] + 1]["bar"]["date"],
+                              "base_close": base_price, "predicted_close": predicted,
+                              "actual_close": target, "baseline_close": base_price})
     model = fit(labeled)
     last = rows[-1]
     forecast = last["bar"]["close"] * (1 + predict(model, model_x(last["x"])))
     return {"status": "validated", "labeled": len(labeled), "test_count": len(errors),
             "mae": statistics.mean(errors), "baseline_mae": statistics.mean(baseline),
+            "backtest_rows": backtest_rows,
             "forecast": forecast, "last_close": last["bar"]["close"],
             "last_bar_date": last["bar"]["date"]}
 
@@ -426,7 +434,7 @@ def evaluate_panel(rows_by_ticker, min_train_rows=50, min_train_dates=20,
                             "target_date": next_bar["date"], "x": model_x(row["x"]),
                             "y": next_bar["close"] / row["bar"]["close"] - 1})
     dates = sorted({s["date"] for s in samples})
-    errors, baselines, tested_dates, ticker_tests = [], [], [], Counter()
+    errors, baselines, tested_dates, ticker_tests, backtest_rows = [], [], [], Counter(), []
     for date in dates:
         train = [s for s in samples if s["date"] < date and s["target_date"] <= date]
         if len(train) < min_train_rows or len({s["date"] for s in train}) < min_train_dates:
@@ -435,9 +443,16 @@ def evaluate_panel(rows_by_ticker, min_train_rows=50, min_train_dates=20,
         model = fit([(s["x"], s["y"]) for s in train])
         tested_dates.append(date)
         for sample in test:
-            errors.append(abs(predict(model, sample["x"]) - sample["y"]))
+            predicted = predict(model, sample["x"])
+            errors.append(abs(predicted - sample["y"]))
             baselines.append(abs(sample["y"]))
             ticker_tests[sample["ticker"]] += 1
+            backtest_rows.append({"ticker": sample["ticker"], "base_date": date,
+                                  "target_date": sample["target_date"],
+                                  "train_count": len(train),
+                                  "latest_training_target_date": max(s["target_date"] for s in train),
+                                  "predicted_return": predicted, "actual_return": sample["y"],
+                                  "baseline_return": 0.0})
     summary = {"status": "insufficient_panel_history", "labeled": len(samples),
                "observed_dates": len(dates), "test_dates": len(tested_dates),
                "test_count": len(errors), "ticker_tests": dict(ticker_tests)}
@@ -450,7 +465,8 @@ def evaluate_panel(rows_by_ticker, min_train_rows=50, min_train_dates=20,
             last = rows[-1]
             forecasts[ticker] = last["bar"]["close"] * (1 + predict(final_model, model_x(last["x"])))
     summary.update({"status": "validated_panel", "mae": statistics.mean(errors),
-                    "baseline_mae": statistics.mean(baselines), "forecasts": forecasts})
+                    "baseline_mae": statistics.mean(baselines), "forecasts": forecasts,
+                    "backtest_rows": backtest_rows})
     return summary
 
 
@@ -465,15 +481,38 @@ def bar_ready_for_forecast(bar_date, ec, now_utc):
                 (local.hour, local.minute) >= (close_h, close_m))
 
 
+def issue_timing(record, config):
+    """Describe when a frozen forecast was issued relative to its scored session."""
+    issued = iso_dt(record.get("issued_utc"))
+    actual_date = record.get("actual_date")
+    if not issued or not actual_date:
+        return "Unknown"
+    ec = config["exchanges"][record["exchange"]]
+    local = issued.astimezone(ZoneInfo(ec["timezone"]))
+    target_day = date.fromisoformat(actual_date)
+    if local.date() < target_day:
+        return "Before target day"
+    if local.date() > target_day:
+        return "After target day"
+    close_h, close_m = map(int, ec["close_time"].split(":"))
+    return "Target day, before close" if (local.hour, local.minute) < (close_h, close_m) else "After target close"
+
+
 def make_report(config, prices, social, news, audit, output, forecast_log=None):
     sections = []
     snapshot = []
     now_utc = datetime.now(timezone.utc)
+    backtest_evidence = {"generated_utc": now_utc.isoformat(), "models": []}
     for exchange, ec in config["exchanges"].items():
         items = []
         rows_by_ticker = {asset["ticker"]: features(prices, social, news, ec, asset["ticker"])
                           for asset in ec["assets"]}
         panel = evaluate_panel(rows_by_ticker)
+        if panel["status"] == "validated_panel":
+            backtest_evidence["models"].append({"exchange": exchange, "kind": "exchange_panel",
+                                                "unit": "next_session_return",
+                                                "mae": panel["mae"], "baseline_mae": panel["baseline_mae"],
+                                                "folds": panel["backtest_rows"]})
         for asset in ec["assets"]:
             ticker = asset["ticker"]
             rows = rows_by_ticker[ticker]
@@ -489,8 +528,14 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
                               now_utc - timedelta(days=config["lookback_days"]) for p in news)
             coverage = all(by_source.values())
             result = evaluate(rows)
+            if result["status"] == "validated":
+                backtest_evidence["models"].append({"exchange": exchange, "ticker": ticker,
+                                                    "kind": "ticker", "unit": "next_session_close",
+                                                    "mae": result["mae"],
+                                                    "baseline_mae": result["baseline_mae"],
+                                                    "folds": result.pop("backtest_rows")})
             if result["status"] != "validated" and panel["status"] == "validated_panel":
-                result = {k: v for k, v in panel.items() if k != "forecasts"}
+                result = {k: v for k, v in panel.items() if k not in ("forecasts", "backtest_rows")}
                 result["forecast"] = panel["forecasts"][ticker]
                 result["ticker_test_count"] = panel["ticker_tests"].get(ticker, 0)
             baseline_errors = [abs(rows[i + 1]["bar"]["close"] - rows[i]["bar"]["close"])
@@ -543,7 +588,7 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
               "<h1>HK and KR sentiment price research</h1>",
               f"<small>Generated {html.escape(generated)} UTC · All prices are last completed daily bars, not live quotes.</small>",
               f"<p><strong>{len(snapshot)} assets</strong> · {total_mentions} asset-tagged social mentions · {total_scored} posts with nonzero word-list sentiment · {total_news} recent news results · {validated_count} backtested sentiment-model forecasts · {improved_count} beat their respective baselines</p>",
-              "<p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline. Its 20-session MAE uses the latest 20 realized daily transitions. A ticker model needs 38 labeled bars; an exchange panel needs at least 50 training observations across 20 dates and 20 tests across 8 later dates. All folds train only on outcomes known at the test cutoff. Backtests include only days with observed social posts, so results may not generalize to quiet days. Panel validation compares return MAE with the unchanged-close baseline and may transfer across tickers; the table shows each ticker's own test count. Backtested means tested out of sample, not necessarily better than baseline. Support and resistance are 20-session low and high. Position: none.</p>"]
+              "<p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline. Its 20-session MAE uses the latest 20 realized daily transitions. A ticker model needs 38 labeled bars; an exchange panel needs at least 50 training observations across 20 dates and 20 tests across 8 later dates. All folds train only on outcomes known at the test cutoff; inspect <a href='backtest-evidence.json'>each test fold</a>. Backtests include only days with observed social posts, so results may not generalize to quiet days. Panel validation compares return MAE with the unchanged-close baseline and may transfer across tickers; the table shows each ticker's own test count. Backtested means tested out of sample, not necessarily better than baseline. Support and resistance are 20-session low and high. Position: none.</p>"]
     for exchange, items in sections:
         chunks.append(f"<h2>{html.escape(exchange)} · ranked by social mentions, then sentiment</h2>")
         if any(x["mentions"] for x in items):
@@ -607,13 +652,14 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
     records = json.loads(forecast_log.read_text()) if forecast_log and forecast_log.exists() else []
     scored = [r for r in records if "actual_next_close" in r]
     pending = len(records) - len(scored)
-    chunks.append(f"<h2>Issued forecast check</h2><p><small>{len(scored)} scored · {pending} awaiting a later completed price bar. Each forecast was frozen before scoring; percentage error is absolute error divided by its base close.</small></p>")
+    chunks.append(f"<h2>Issued forecast check</h2><p><small>{len(scored)} scored · {pending} awaiting a later completed price bar. Each forecast was frozen before scoring; revisions are kept as separate records. Issue timing distinguishes forecasts made before the target day from those made during it. Percentage error is absolute error divided by its base close.</small></p>")
     if scored:
-        chunks.append("<div class='table-wrap'><table><thead><tr><th>Asset</th><th>Base date</th><th>Issued UTC</th><th>Kind</th><th>Predicted close</th><th>Actual close</th><th>Actual date</th><th>Error</th><th>Error %</th><th>Baseline error %</th></tr></thead><tbody>")
+        chunks.append("<div class='table-wrap'><table><thead><tr><th>Asset</th><th>Base date</th><th>Issued UTC</th><th>Issue timing</th><th>Kind</th><th>Predicted close</th><th>Actual close</th><th>Actual date</th><th>Error</th><th>Error %</th><th>Baseline error %</th></tr></thead><tbody>")
         for record in sorted(scored, key=lambda r: (r["exchange"], r["ticker"], r["base_date"],
                                                    r.get("prediction_kind", "unchanged_close_baseline"))):
             base = record["base_close"]
             values = (record["ticker"], record["base_date"], record.get("issued_utc", "—"),
+                      issue_timing(record, config),
                       record.get("prediction_kind", "unchanged_close_baseline"),
                       f"{record['predicted_next_close']:,.2f}", f"{record['actual_next_close']:,.2f}",
                       record["actual_date"], f"{record['absolute_error']:,.2f}",
@@ -627,6 +673,7 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
     output.write_text("\n".join(chunks))
     (output.parent / "snapshot.json").write_text(json.dumps({"generated_utc": generated, "assets": snapshot,
                                                                "apify_audit": audit}, ensure_ascii=False, indent=2))
+    (output.parent / "backtest-evidence.json").write_text(json.dumps(backtest_evidence, indent=2))
 
 
 def update_forecast_log(snapshot, prices, path):

@@ -6,4 +6,5 @@ __pycache__/
 data/
 report.html
 snapshot.json
-backtest-evidence.json
+/backtest-evidence.json
+/feature-matrix.json

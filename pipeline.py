@@ -503,10 +503,16 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
     snapshot = []
     now_utc = datetime.now(timezone.utc)
     backtest_evidence = {"generated_utc": now_utc.isoformat(), "models": []}
+    feature_matrix = {"generated_utc": now_utc.isoformat(), "exchanges": {}}
     for exchange, ec in config["exchanges"].items():
         items = []
         rows_by_ticker = {asset["ticker"]: features(prices, social, news, ec, asset["ticker"])
                           for asset in ec["assets"]}
+        feature_matrix["exchanges"][exchange] = {
+            ticker: [{"bar": {"date": row["bar"]["date"], "close": row["bar"]["close"]},
+                      "x": model_x(row["x"]), "mentions": row["mentions"]}
+                     for row in rows]
+            for ticker, rows in rows_by_ticker.items()}
         panel = evaluate_panel(rows_by_ticker)
         if panel["status"] == "validated_panel":
             backtest_evidence["models"].append({"exchange": exchange, "kind": "exchange_panel",
@@ -588,7 +594,7 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
               "<h1>HK and KR sentiment price research</h1>",
               f"<small>Generated {html.escape(generated)} UTC · All prices are last completed daily bars, not live quotes.</small>",
               f"<p><strong>{len(snapshot)} assets</strong> · {total_mentions} asset-tagged social mentions · {total_scored} posts with nonzero word-list sentiment · {total_news} recent news results · {validated_count} current model forecasts with backtests · {improved_count} beat their respective baselines</p>",
-              "<p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline. Its 20-session MAE uses the latest 20 realized daily transitions. A ticker model needs 38 labeled bars; an exchange panel needs at least 50 training observations across 20 dates and 20 tests across 8 later dates. All folds train only on outcomes known at the test cutoff; inspect <a href='backtest-evidence.json'>each test fold</a>. Backtests include only days with observed social posts, so results may not generalize to quiet days. Panel validation compares return MAE with the unchanged-close baseline and may transfer across tickers; the table shows each ticker's own test count. Backtested means tested out of sample, not necessarily better than baseline. Support and resistance are 20-session low and high. Position: none.</p>"]
+              "<p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline. Its 20-session MAE uses the latest 20 realized daily transitions. A ticker model needs 38 labeled bars; an exchange panel needs at least 50 training observations across 20 dates and 20 tests across 8 later dates. All folds train only on outcomes known at the test cutoff; inspect <a href='backtest-evidence.json'>each test fold</a> and the <a href='feature-matrix.json'>aggregate inputs</a>. Backtests include only days with observed social posts, so results may not generalize to quiet days. Panel validation compares return MAE with the unchanged-close baseline and may transfer across tickers; the table shows each ticker's own test count. Backtested means tested out of sample, not necessarily better than baseline. Support and resistance are 20-session low and high. Position: none.</p>"]
     for exchange, items in sections:
         chunks.append(f"<h2>{html.escape(exchange)} · ranked by social mentions, then sentiment</h2>")
         if any(x["mentions"] for x in items):
@@ -687,6 +693,7 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
     (output.parent / "snapshot.json").write_text(json.dumps({"generated_utc": generated, "assets": snapshot,
                                                                "apify_audit": audit}, ensure_ascii=False, indent=2))
     (output.parent / "backtest-evidence.json").write_text(json.dumps(backtest_evidence, indent=2))
+    (output.parent / "feature-matrix.json").write_text(json.dumps(feature_matrix, indent=2))
 
 
 def update_forecast_log(snapshot, prices, path):

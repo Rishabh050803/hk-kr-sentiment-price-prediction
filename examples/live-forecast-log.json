@@ -51,7 +51,11 @@
     "predicted_next_close": 178700.0,
     "prediction_kind": "unchanged_close_baseline",
     "base_close": 178700.0,
-    "issued_utc": "2026-12-28T13:46:45.560701+00:00"
+    "issued_utc": "2026-12-28T13:46:45.560701+00:00",
+    "actual_date": "2026-12-29",
+    "actual_next_close": 181100.0,
+    "absolute_error": 2400.0,
+    "baseline_absolute_error": 2400.0
   },
   {
     "ticker": "000660.KS",
@@ -60,7 +64,11 @@
     "predicted_next_close": 1134000.0,
     "prediction_kind": "unchanged_close_baseline",
     "base_close": 1134000.0,
-    "issued_utc": "2026-12-28T13:46:45.560701+00:00"
+    "issued_utc": "2026-12-28T13:46:45.560701+00:00",
+    "actual_date": "2026-12-29",
+    "actual_next_close": 1157000.0,
+    "absolute_error": 23000.0,
+    "baseline_absolute_error": 23000.0
   },
   {
     "ticker": "035420.KS",
@@ -69,7 +77,11 @@
     "predicted_next_close": 154600.0,
     "prediction_kind": "unchanged_close_baseline",
     "base_close": 154600.0,
-    "issued_utc": "2026-12-28T13:46:45.560701+00:00"
+    "issued_utc": "2026-12-28T13:46:45.560701+00:00",
+    "actual_date": "2026-12-29",
+    "actual_next_close": 157700.0,
+    "absolute_error": 3100.0,
+    "baseline_absolute_error": 3100.0
   },
   {
     "ticker": "035720.KS",
@@ -78,7 +90,11 @@
     "predicted_next_close": 30750.0,
     "prediction_kind": "unchanged_close_baseline",
     "base_close": 30750.0,
-    "issued_utc": "2026-12-28T13:46:45.560701+00:00"
+    "issued_utc": "2026-12-28T13:46:45.560701+00:00",
+    "actual_date": "2026-12-29",
+    "actual_next_close": 31350.0,
+    "absolute_error": 600.0,
+    "baseline_absolute_error": 600.0
   },
   {
     "ticker": "005380.KS",
@@ -87,6 +103,100 @@
     "predicted_next_close": 311000.0,
     "prediction_kind": "unchanged_close_baseline",
     "base_close": 311000.0,
-    "issued_utc": "2026-12-28T13:46:45.560701+00:00"
+    "issued_utc": "2026-12-28T13:46:45.560701+00:00",
+    "actual_date": "2026-12-29",
+    "actual_next_close": 318000.0,
+    "absolute_error": 7000.0,
+    "baseline_absolute_error": 7000.0
+  },
+  {
+    "ticker": "0700.HK",
+    "exchange": "HK",
+    "base_date": "2026-12-28",
+    "predicted_next_close": 347.09464558253995,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 351.79998779296875,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "9988.HK",
+    "exchange": "HK",
+    "base_date": "2026-12-28",
+    "predicted_next_close": 79.00954514941274,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 81.19999694824219,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "3690.HK",
+    "exchange": "HK",
+    "base_date": "2026-12-28",
+    "predicted_next_close": 68.24943208082982,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 69.80000305175781,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "1810.HK",
+    "exchange": "HK",
+    "base_date": "2026-12-28",
+    "predicted_next_close": 23.939371568892764,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 23.940000534057617,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "0005.HK",
+    "exchange": "HK",
+    "base_date": "2026-12-28",
+    "predicted_next_close": 122.20081279308253,
+    "prediction_kind": "validated_ridge_panel",
+    "base_close": 123.0,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "005930.KS",
+    "exchange": "KR",
+    "base_date": "2026-12-29",
+    "predicted_next_close": 184596.8462568032,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 181100.0,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "000660.KS",
+    "exchange": "KR",
+    "base_date": "2026-12-29",
+    "predicted_next_close": 1204238.1985579254,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 1157000.0,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "035420.KS",
+    "exchange": "KR",
+    "base_date": "2026-12-29",
+    "predicted_next_close": 161641.8295555499,
+    "prediction_kind": "validated_ridge_panel",
+    "base_close": 157700.0,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "035720.KS",
+    "exchange": "KR",
+    "base_date": "2026-12-29",
+    "predicted_next_close": 31348.2902468164,
+    "prediction_kind": "validated_ridge_panel",
+    "base_close": 31350.0,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
+  },
+  {
+    "ticker": "005380.KS",
+    "exchange": "KR",
+    "base_date": "2026-12-29",
+    "predicted_next_close": 324414.3880033404,
+    "prediction_kind": "validated_ridge_ticker",
+    "base_close": 318000.0,
+    "issued_utc": "2026-12-29T07:15:40.797944+00:00"
   }
 ]

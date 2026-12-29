@@ -3,11 +3,12 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pipeline import (actor_dataset, evaluate, features, load_local_keys, main, matches_asset, normalize_social, sentiment,
+from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, load_local_keys, main, matches_asset, normalize_social, sentiment,
                       setup_status, update_forecast_log, validate_config)
 
 
@@ -100,6 +101,14 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(rows[0]["mentions"], 0)
         self.assertEqual(rows[1]["mentions"], 1)
 
+    def test_old_bar_is_not_forecast_after_current_market_close(self):
+        ec = {"timezone": "Asia/Seoul", "close_time": "15:30"}
+        before = datetime(2026, 12, 29, 5, 0, tzinfo=timezone.utc)
+        after = datetime(2026, 12, 29, 7, 0, tzinfo=timezone.utc)
+        self.assertTrue(bar_ready_for_forecast("2026-12-28", ec, before))
+        self.assertFalse(bar_ready_for_forecast("2026-12-28", ec, after))
+        self.assertTrue(bar_ready_for_forecast("2026-12-29", ec, after))
+
     def test_no_validation_with_price_only_history(self):
         rows = [{"x": [0.0, 0.0], "bar": {"close": 100 + i, "date": "2026-01-01"},
                  "mentions": int(i >= 35)} for i in range(45)]
@@ -114,6 +123,33 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result["status"], "validated")
         self.assertEqual(result["test_count"], 15)
         self.assertTrue(result["forecast"] > 0)
+
+    def test_panel_backtest_uses_later_dates_and_reports_ticker_tests(self):
+        rows = {}
+        for ticker in ("0700.HK", "9988.HK"):
+            rows[ticker] = [{"x": [float(i % 4), float(i % 3)],
+                             "bar": {"close": 100 + i * .2, "date": f"2026-01-{i + 1:02d}"},
+                             "mentions": 1} for i in range(30)]
+        result = evaluate_panel(rows, min_train_rows=20, min_train_dates=10,
+                                min_test_dates=8, min_test_rows=16)
+        self.assertEqual(result["status"], "validated_panel")
+        self.assertGreaterEqual(result["test_dates"], 8)
+        self.assertEqual(result["test_count"], sum(result["ticker_tests"].values()))
+        self.assertEqual(set(result["forecasts"]), set(rows))
+
+    def test_panel_first_fold_does_not_train_on_future_spike(self):
+        rows = {ticker: [{"x": [1.0, 0.0], "bar": {"close": 100 if i < 3 else 1000,
+                                                    "date": f"2026-01-0{i + 1}"}, "mentions": 1}
+                         for i in range(4)] for ticker in ("0700.HK", "9988.HK")}
+        trained_targets = []
+        def recording_fit(labeled, alpha=10.0):
+            trained_targets.append([target for _, target in labeled])
+            return fit(labeled, alpha)
+        with patch("pipeline.fit", side_effect=recording_fit):
+            evaluate_panel(rows, min_train_rows=2, min_train_dates=1,
+                           min_test_dates=1, min_test_rows=1)
+        self.assertTrue(trained_targets)
+        self.assertEqual(trained_targets[0], [0.0, 0.0])
 
     def test_forecast_log_freezes_forecast_and_scores_later_bar(self):
         snap = {"generated_utc": "2026-12-20T09:00:00+00:00", "assets": [
@@ -140,6 +176,39 @@ class PipelineTests(unittest.TestCase):
             row = json.loads(path.read_text())[0]
             self.assertEqual(row["prediction_kind"], "unchanged_close_baseline")
             self.assertEqual(row["predicted_next_close"], 82)
+
+    def test_later_model_forecast_keeps_issued_baseline(self):
+        snap = {"generated_utc": "2026-12-28T15:00:00+00:00", "assets": [{
+            "ticker": "0700.HK", "exchange": "HK", "status": "validated_panel",
+            "forecast": 105, "current_price": 100, "baseline_next_close": 100,
+            "price_as_of": "2026-12-28"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "forecast_log.json"
+            path.write_text(json.dumps([{"ticker": "0700.HK", "exchange": "HK", "base_date": "2026-12-28",
+                                         "predicted_next_close": 100, "prediction_kind": "unchanged_close_baseline",
+                                         "base_close": 100}]))
+            update_forecast_log(snap, [], path)
+            records = json.loads(path.read_text())
+            self.assertEqual(len(records), 2)
+            self.assertEqual({r["prediction_kind"] for r in records},
+                             {"unchanged_close_baseline", "validated_ridge_panel"})
+
+    def test_forecast_revision_is_recorded_only_before_outcome(self):
+        snap = {"generated_utc": "2026-12-28T09:00:00+00:00", "assets": [{
+            "ticker": "0700.HK", "exchange": "HK", "status": "validated_panel",
+            "forecast": 105, "current_price": 100, "baseline_next_close": 100,
+            "price_as_of": "2026-12-28"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "forecast_log.json"
+            update_forecast_log(snap, [], path)
+            snap["assets"][0]["forecast"] = 106
+            update_forecast_log(snap, [], path)
+            self.assertEqual(len(json.loads(path.read_text())), 2)
+            snap["assets"][0]["forecast"] = 107
+            update_forecast_log(snap, [{"ticker": "0700.HK", "date": "2026-12-29", "close": 104}], path)
+            records = json.loads(path.read_text())
+            self.assertEqual(len(records), 2)
+            self.assertTrue(all(r["actual_next_close"] == 104 for r in records))
 
     def test_score_refreshes_prices_without_social_or_news_calls(self):
         config = Path(__file__).resolve().parents[1] / "config.example.json"

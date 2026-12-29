@@ -6,13 +6,29 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 from pathlib import Path
+import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, load_local_keys, main, matches_asset, normalize_social, sentiment,
+from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, load_local_keys, main, matches_asset, normalize_social, request_json, sentiment,
                       setup_status, update_forecast_log, validate_config)
 
 
 class PipelineTests(unittest.TestCase):
+    def test_read_requests_retry_without_reposting_paid_jobs(self):
+        class GoodResponse:
+            def raise_for_status(self):
+                pass
+            def json(self):
+                return {"ok": True}
+        with patch("pipeline.requests.request", side_effect=[requests.ConnectionError("temporary"), GoodResponse()]) as call, \
+             patch("pipeline.time.sleep"):
+            self.assertEqual(request_json("GET", "https://example.test"), {"ok": True})
+            self.assertEqual(call.call_count, 2)
+        with patch("pipeline.requests.request", side_effect=requests.ConnectionError("temporary")) as call:
+            with self.assertRaises(requests.ConnectionError):
+                request_json("POST", "https://example.test")
+            self.assertEqual(call.call_count, 1)
+
     def test_apify_run_id_is_persisted_and_reused(self):
         calls = []
         def fake_request(method, url, **kwargs):

@@ -10,6 +10,7 @@ import os
 import re
 import statistics
 import sys
+import time
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -119,9 +120,16 @@ def matches_asset(text, asset):
 
 
 def request_json(method, url, timeout=90, **kwargs):
-    response = requests.request(method, url, timeout=timeout, **kwargs)
-    response.raise_for_status()
-    return response.json()
+    attempts = 3 if method.upper() == "GET" else 1
+    for attempt in range(attempts):
+        try:
+            response = requests.request(method, url, timeout=timeout, **kwargs)
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(attempt + 1)
 
 
 def actor_dataset(kind, api_id, actor_input, token, state_path):

@@ -9,7 +9,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, issue_timing, load_local_keys, main, matches_asset, normalize_social, request_json, sentiment,
+from pipeline import (actor_dataset, bar_ready_for_forecast, evaluate, evaluate_panel, features, fit, issue_timing, load_local_keys, main, matches_asset, normalize_social, request_json, score_cohorts, sentiment,
                       setup_status, update_forecast_log, validate_config)
 
 
@@ -134,6 +134,28 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(issue_timing(record, config), "Target day, before close")
         record["issued_utc"] = "2026-12-29T08:15:40+00:00"
         self.assertEqual(issue_timing(record, config), "After target close")
+
+    def test_scored_cohorts_do_not_count_revisions_as_new_assets(self):
+        config = json.loads((Path(__file__).resolve().parents[1] / "config.example.json").read_text())
+        records = []
+        for ticker, actual, first, latest in (("A.HK", 110, 106, 109),
+                                               ("B.HK", 90, 110, 95)):
+            for kind, predicted, issued in (("unchanged_close_baseline", 100, "2026-12-28T13:00:00Z"),
+                                            ("validated_ridge_ticker", first, "2026-12-29T07:00:00Z"),
+                                            ("validated_ridge_ticker", latest, "2026-12-29T07:30:00Z")):
+                records.append({"exchange": "HK", "ticker": ticker, "base_date": "2026-12-28",
+                                "actual_date": "2026-12-29", "issued_utc": issued,
+                                "prediction_kind": kind, "base_close": 100,
+                                "actual_next_close": actual, "absolute_error": abs(predicted - actual),
+                                "baseline_absolute_error": abs(100 - actual)})
+        cohorts = score_cohorts(records, config)
+        self.assertEqual([c["cohort"] for c in cohorts],
+                         ["Issued baseline", "First model", "Latest model"])
+        self.assertEqual([c["assets"] for c in cohorts], [2, 2, 2])
+        self.assertAlmostEqual(cohorts[0]["model_mape"], .1)
+        self.assertAlmostEqual(cohorts[1]["model_mape"], .12)
+        self.assertAlmostEqual(cohorts[2]["model_mape"], .03)
+        self.assertEqual([c["beats_baseline"] for c in cohorts], [None, 1, 2])
 
     def test_no_validation_with_price_only_history(self):
         rows = [{"x": [0.0, 0.0], "bar": {"close": 100 + i, "date": "2026-01-01"},

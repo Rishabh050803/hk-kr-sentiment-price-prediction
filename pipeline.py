@@ -498,6 +498,43 @@ def issue_timing(record, config):
     return "Target day, before close" if (local.hour, local.minute) < (close_h, close_m) else "After target close"
 
 
+def score_cohorts(records, config):
+    """Summarize scored assets once per forecast version and base date."""
+    grouped = {}
+    for record in records:
+        if "actual_next_close" in record:
+            grouped.setdefault((record["exchange"], record["base_date"]), {}).setdefault(
+                record["ticker"], []).append(record)
+    summaries = []
+    for (exchange, base_date), tickers in sorted(grouped.items()):
+        baseline = [next((r for r in rows if r.get("prediction_kind") ==
+                          "unchanged_close_baseline"), None) for rows in tickers.values()]
+        baseline = [r for r in baseline if r]
+        models = {ticker: sorted((r for r in rows if r.get("prediction_kind") !=
+                                  "unchanged_close_baseline"), key=lambda r: r.get("issued_utc", ""))
+                  for ticker, rows in tickers.items()}
+        models = {ticker: rows for ticker, rows in models.items() if rows}
+        cohorts = []
+        if baseline:
+            cohorts.append(("Issued baseline", baseline))
+        if models:
+            cohorts.append(("First model", [rows[0] for rows in models.values()]))
+            if any(len(rows) > 1 for rows in models.values()):
+                cohorts.append(("Latest model", [rows[-1] for rows in models.values()]))
+        for label, rows in cohorts:
+            timings = {issue_timing(r, config) for r in rows}
+            summaries.append({"exchange": exchange, "base_date": base_date,
+                              "cohort": label, "assets": len(rows),
+                              "issue_timing": next(iter(timings)) if len(timings) == 1 else "Mixed",
+                              "model_mape": statistics.mean(r["absolute_error"] / r["base_close"]
+                                                            for r in rows),
+                              "baseline_mape": statistics.mean(r["baseline_absolute_error"] /
+                                                               r["base_close"] for r in rows),
+                              "beats_baseline": None if label == "Issued baseline" else
+                              sum(r["absolute_error"] < r["baseline_absolute_error"] for r in rows)})
+    return summaries
+
+
 def make_report(config, prices, social, news, audit, output, forecast_log=None):
     sections = []
     snapshot = []
@@ -673,6 +710,16 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
     pending = len(records) - len(scored)
     chunks.append(f"<h2>Issued forecast check</h2><p><small>{len(scored)} scored · {pending} awaiting a later completed price bar. Each forecast was frozen before scoring; revisions are kept as separate records. Issue timing distinguishes forecasts made before the target day from those made during it. Percentage error is absolute error divided by its base close.</small></p>")
     if scored:
+        chunks.append("<h3>Scored cohort comparison</h3><p><small>Each row counts a ticker once. First and latest model versions are separate views of the same tickers, not independent observations. The unchanged-close reference uses each ticker's base close.</small></p>")
+        chunks.append("<div class='table-wrap'><table><thead><tr><th>Exchange</th><th>Base date</th><th>Version</th><th>Assets</th><th>Issue timing</th><th>Forecast error %</th><th>Unchanged-close error %</th><th>Beat unchanged close</th></tr></thead><tbody>")
+        for row in score_cohorts(scored, config):
+            values = (row["exchange"], row["base_date"], row["cohort"], row["assets"],
+                      row["issue_timing"], f"{row['model_mape']:.2%}",
+                      f"{row['baseline_mape']:.2%}",
+                      "—" if row["beats_baseline"] is None else
+                      f"{row['beats_baseline']}/{row['assets']}")
+            chunks.append("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in values) + "</tr>")
+        chunks.append("</tbody></table></div>")
         chunks.append("<div class='table-wrap'><table><thead><tr><th>Asset</th><th>Base date</th><th>Issued UTC</th><th>Issue timing</th><th>Kind</th><th>Predicted close</th><th>Actual close</th><th>Actual date</th><th>Error</th><th>Error %</th><th>Baseline error %</th></tr></thead><tbody>")
         for record in sorted(scored, key=lambda r: (r["exchange"], r["ticker"], r["base_date"],
                                                    r.get("prediction_kind", "unchanged_close_baseline"))):

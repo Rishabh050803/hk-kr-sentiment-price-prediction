@@ -155,6 +155,14 @@ class PipelineTests(unittest.TestCase):
         self.assertAlmostEqual(result["mae"], sum(abs(f["predicted_close"] - f["actual_close"])
                                                    for f in folds) / len(folds))
 
+    def test_historical_validation_remains_when_latest_session_has_no_posts(self):
+        rows = [{"x": [float(i % 4), float(i % 3)],
+                 "bar": {"close": 100 + i * .2, "date": f"2026-01-{i + 1:02d}"},
+                 "mentions": int(i < 45)} for i in range(46)]
+        result = evaluate(rows)
+        self.assertEqual(result["status"], "validated")
+        self.assertEqual(result["test_count"], 15)
+
     def test_panel_backtest_uses_later_dates_and_reports_ticker_tests(self):
         rows = {}
         for ticker in ("0700.HK", "9988.HK"):

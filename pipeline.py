@@ -391,7 +391,7 @@ def model_x(x):
 
 def evaluate(rows, min_train=30, min_tests=8):
     active = [i for i in range(len(rows) - 1) if rows[i]["mentions"] > 0]
-    if len(active) < min_train + min_tests or not rows[-1]["mentions"]:
+    if len(active) < min_train + min_tests:
         return {"status": "insufficient_sentiment_history", "labeled": len(active),
                 "required": min_train + min_tests}
     labeled = [(model_x(rows[i]["x"]), rows[i + 1]["bar"]["close"] / rows[i]["bar"]["close"] - 1)
@@ -587,7 +587,7 @@ def make_report(config, prices, social, news, audit, output, forecast_log=None):
     chunks = [f"<!doctype html><html><head><meta charset='utf-8'><title>Sentiment price research</title><style>{style}</style></head><body>",
               "<h1>HK and KR sentiment price research</h1>",
               f"<small>Generated {html.escape(generated)} UTC · All prices are last completed daily bars, not live quotes.</small>",
-              f"<p><strong>{len(snapshot)} assets</strong> · {total_mentions} asset-tagged social mentions · {total_scored} posts with nonzero word-list sentiment · {total_news} recent news results · {validated_count} backtested sentiment-model forecasts · {improved_count} beat their respective baselines</p>",
+              f"<p><strong>{len(snapshot)} assets</strong> · {total_mentions} asset-tagged social mentions · {total_scored} posts with nonzero word-list sentiment · {total_news} recent news results · {validated_count} current model forecasts with backtests · {improved_count} beat their respective baselines</p>",
               "<p class='note'>Research only. Sentiment is a transparent multilingual word-list score, not a calibrated probability. The reference next close is an unchanged-close baseline. Its 20-session MAE uses the latest 20 realized daily transitions. A ticker model needs 38 labeled bars; an exchange panel needs at least 50 training observations across 20 dates and 20 tests across 8 later dates. All folds train only on outcomes known at the test cutoff; inspect <a href='backtest-evidence.json'>each test fold</a>. Backtests include only days with observed social posts, so results may not generalize to quiet days. Panel validation compares return MAE with the unchanged-close baseline and may transfer across tickers; the table shows each ticker's own test count. Backtested means tested out of sample, not necessarily better than baseline. Support and resistance are 20-session low and high. Position: none.</p>"]
     for exchange, items in sections:
         chunks.append(f"<h2>{html.escape(exchange)} · ranked by social mentions, then sentiment</h2>")

@@ -1,12 +1,12 @@
 {
-  "generated_utc": "2026-12-29T07:40:20.313168+00:00",
+  "generated_utc": "2026-12-29T08:07:42.874105+00:00",
   "models": [
     {
       "exchange": "HK",
       "kind": "exchange_panel",
       "unit": "next_session_return",
-      "mae": 0.021057311382005728,
-      "baseline_mae": 0.020249322734413662,
+      "mae": 0.020692735284362142,
+      "baseline_mae": 0.019896409914832307,
       "folds": [
         {
           "ticker": "0700.HK",
@@ -1837,6 +1837,56 @@
           "predicted_return": 0.0048724192256062665,
           "actual_return": -0.004048582995951455,
           "baseline_return": 0.0
+        },
+        {
+          "ticker": "0700.HK",
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 266,
+          "latest_training_target_date": "2026-12-28",
+          "predicted_return": -0.008534090101947736,
+          "actual_return": -0.008527572780262505,
+          "baseline_return": 0.0
+        },
+        {
+          "ticker": "9988.HK",
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 266,
+          "latest_training_target_date": "2026-12-28",
+          "predicted_return": -0.010847399851501367,
+          "actual_return": 0.0,
+          "baseline_return": 0.0
+        },
+        {
+          "ticker": "3690.HK",
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 266,
+          "latest_training_target_date": "2026-12-28",
+          "predicted_return": -0.010854258807583448,
+          "actual_return": -0.010744985203566038,
+          "baseline_return": 0.0
+        },
+        {
+          "ticker": "1810.HK",
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 266,
+          "latest_training_target_date": "2026-12-28",
+          "predicted_return": -0.0065763119351416165,
+          "actual_return": 0.006683368581570814,
+          "baseline_return": 0.0
+        },
+        {
+          "ticker": "0005.HK",
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 266,
+          "latest_training_target_date": "2026-12-28",
+          "predicted_return": -0.0035803022337429816,
+          "actual_return": 0.008943077025374668,
+          "baseline_return": 0.0
         }
       ]
     },
@@ -1845,8 +1895,8 @@
       "ticker": "0700.HK",
       "kind": "ticker",
       "unit": "next_session_close",
-      "mae": 6.800036880434387,
-      "baseline_mae": 6.694116928998162,
+      "mae": 6.632115800830849,
+      "baseline_mae": 6.588570731026786,
       "folds": [
         {
           "base_date": "2026-11-04",
@@ -2187,6 +2237,16 @@
           "predicted_close": 358.9292839538629,
           "actual_close": 351.79998779296875,
           "baseline_close": 358.79998779296875
+        },
+        {
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 64,
+          "latest_training_target_date": "2026-12-28",
+          "base_close": 351.79998779296875,
+          "predicted_close": 349.7227868872793,
+          "actual_close": 348.79998779296875,
+          "baseline_close": 351.79998779296875
         }
       ]
     },
@@ -2195,8 +2255,8 @@
       "ticker": "9988.HK",
       "kind": "ticker",
       "unit": "next_session_close",
-      "mae": 2.0481807504595833,
-      "baseline_mae": 1.9928569248744419,
+      "mae": 2.0515859288401925,
+      "baseline_mae": 1.937499788072374,
       "folds": [
         {
           "base_date": "2026-11-04",
@@ -2547,6 +2607,16 @@
           "predicted_close": 83.3756906432743,
           "actual_close": 81.19999694824219,
           "baseline_close": 83.6500015258789
+        },
+        {
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 65,
+          "latest_training_target_date": "2026-12-28",
+          "base_close": 81.19999694824219,
+          "predicted_close": 79.02922977608067,
+          "actual_close": 81.19999694824219,
+          "baseline_close": 81.19999694824219
         }
       ]
     },
@@ -2555,8 +2625,8 @@
       "ticker": "3690.HK",
       "kind": "ticker",
       "unit": "next_session_close",
-      "mae": 1.277286529176666,
-      "baseline_mae": 1.4400009155273437,
+      "mae": 1.230655763457523,
+      "baseline_mae": 1.3968758583068848,
       "folds": [
         {
           "base_date": "2026-11-30",
@@ -2707,6 +2777,16 @@
           "predicted_close": 71.04328609162155,
           "actual_close": 69.80000305175781,
           "baseline_close": 71.4000015258789
+        },
+        {
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 45,
+          "latest_training_target_date": "2026-12-28",
+          "base_close": 69.80000305175781,
+          "predicted_close": 68.51880877408743,
+          "actual_close": 69.05000305175781,
+          "baseline_close": 69.80000305175781
         }
       ]
     },
@@ -2715,8 +2795,8 @@
       "ticker": "1810.HK",
       "kind": "ticker",
       "unit": "next_session_close",
-      "mae": 0.5884370523696586,
-      "baseline_mae": 0.5302856990269252,
+      "mae": 0.5739039801892336,
+      "baseline_mae": 0.5199999809265137,
       "folds": [
         {
           "base_date": "2026-11-05",
@@ -3067,6 +3147,16 @@
           "predicted_close": 25.108176551059337,
           "actual_close": 23.940000534057617,
           "baseline_close": 25.219999313354492
+        },
+        {
+          "base_date": "2026-12-28",
+          "target_date": "2026-12-29",
+          "train_count": 65,
+          "latest_training_target_date": "2026-12-28",
+          "base_close": 23.940000534057617,
+          "predicted_close": 24.165246835344085,
+          "actual_close": 24.100000381469727,
+          "baseline_close": 23.940000534057617
         }
       ]
     },
@@ -3074,7 +3164,7 @@
       "exchange": "KR",
       "kind": "exchange_panel",
       "unit": "next_session_return",
-      "mae": 0.031451161014021525,
+      "mae": 0.031415462227585726,
       "baseline_mae": 0.029610885095298828,
       "folds": [
         {
@@ -4313,7 +4403,7 @@
           "target_date": "2026-12-29",
           "train_count": 173,
           "latest_training_target_date": "2026-12-28",
-          "predicted_return": -0.0014373449929015322,
+          "predicted_return": 0.0011693071752703196,
           "actual_return": 0.013430330162283122,
           "baseline_return": 0.0
         },
@@ -4323,7 +4413,7 @@
           "target_date": "2026-12-29",
           "train_count": 173,
           "latest_training_target_date": "2026-12-28",
-          "predicted_return": -0.005765831757006162,
+          "predicted_return": -0.0038030392613957052,
           "actual_return": 0.020282186948853642,
           "baseline_return": 0.0
         },
@@ -4364,7 +4454,7 @@
       "ticker": "005930.KS",
       "kind": "ticker",
       "unit": "next_session_close",
-      "mae": 6149.525908012917,
+      "mae": 6116.20299518731,
       "baseline_mae": 5657.142857142857,
       "folds": [
         {
@@ -4643,7 +4733,7 @@
           "train_count": 57,
           "latest_training_target_date": "2026-12-28",
           "base_close": 178700.0,
-          "predicted_close": 175934.14007053548,
+          "predicted_close": 176867.18162965248,
           "actual_close": 181100.0,
           "baseline_close": 178700.0
         }
@@ -4654,7 +4744,7 @@
       "ticker": "000660.KS",
       "kind": "ticker",
       "unit": "next_session_close",
-      "mae": 49647.82287479908,
+      "mae": 49586.248282396555,
       "baseline_mae": 45045.454545454544,
       "folds": [
         {
@@ -4873,7 +4963,7 @@
           "train_count": 51,
           "latest_training_target_date": "2026-12-28",
           "base_close": 1134000.0,
-          "predicted_close": 1120978.992954663,
+          "predicted_close": 1122333.6339875185,
           "actual_close": 1157000.0,
           "baseline_close": 1134000.0
         }
